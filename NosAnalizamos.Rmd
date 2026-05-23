@@ -1,0 +1,140 @@
+---
+title: "NosAnalizamos"
+author: "pablo martinez"
+date: "2026-05-23"
+output: html_document
+---
+```{r}
+#descargar paquetes:
+install.packages("pacman")
+pacman::p_load(tidyverse)
+```
+```{r}
+datos <- read_tsv("NosAutoanalizamos2022.tsv", skip = 25, col_names = TRUE)
+#________________________________________________________________________________________________
+datos <- datos %>% filter(Id != "martsobm")
+head(datos)
+#________________________________________________________________________________________________
+datos <- datos %>% 
+  mutate(across(c(ALG, ANM, FP, DCS, MD), ~ {
+    x <- ifelse(.x == "NC" | .x == "nc", "3", .x)
+    as.numeric(x)
+  }))
+#________________________________________________________________________________________________
+Asignatura <- c("ALG", "ANM", "FP", "DCS", "MD")
+
+Minimo       <- c(min(datos$ALG, na.rm = TRUE), min(datos$ANM, na.rm = TRUE), min(datos$FP, na.rm = TRUE), min(datos$DCS, na.rm = TRUE), min(datos$MD, na.rm = TRUE))
+Percentil25  <- c(quantile(datos$ALG, 0.25, na.rm = TRUE), quantile(datos$ANM, 0.25, na.rm = TRUE), quantile(datos$FP, 0.25, na.rm = TRUE), quantile(datos$DCS, 0.25, na.rm = TRUE), quantile(datos$MD, 0.25, na.rm = TRUE))
+Mediana      <- c(median(datos$ALG, na.rm = TRUE), median(datos$ANM, na.rm = TRUE), median(datos$FP, na.rm = TRUE), median(datos$DCS, na.rm = TRUE), median(datos$MD, na.rm = TRUE))
+Media        <- c(mean(datos$ALG, na.rm = TRUE), mean(datos$ANM, na.rm = TRUE), mean(datos$FP, na.rm = TRUE), mean(datos$DCS, na.rm = TRUE), mean(datos$MD, na.rm = TRUE))
+Desv_Tipica  <- c(sd(datos$ALG, na.rm = TRUE), sd(datos$ANM, na.rm = TRUE), sd(datos$FP, na.rm = TRUE), sd(datos$DCS, na.rm = TRUE), sd(datos$MD, na.rm = TRUE))
+Percentil75  <- c(quantile(datos$ALG, 0.75, na.rm = TRUE), quantile(datos$ANM, 0.75, na.rm = TRUE), quantile(datos$FP, 0.75, na.rm = TRUE), quantile(datos$DCS, 0.75, na.rm = TRUE), quantile(datos$MD, 0.75, na.rm = TRUE))
+Maximo       <- c(max(datos$ALG, na.rm = TRUE), max(datos$ANM, na.rm = TRUE), max(datos$FP, na.rm = TRUE), max(datos$DCS, na.rm = TRUE), max(datos$MD, na.rm = TRUE))
+
+tabla_estadisticos <- data.frame(
+  Asignatura,
+  Minimo,
+  Percentil25,
+  Mediana,
+  Media,
+  Desv_Tipica,
+  Percentil75,
+  Maximo
+)
+
+tabla_estadisticos[, 2:8] <- round(tabla_estadisticos[, 2:8], 2)
+
+tabla_estadisticos
+#________________________________________________________________________________________________
+pacman::p_load(GGally)
+
+datos_notas <- datos %>% 
+  select(ALG, ANM, FP, DCS, MD)
+
+ggpairs(datos_notas, 
+        title = "Relaciones cruzadas entre las calificaciones de las asignaturas")
+#________________________________________________________________________________________________
+
+datos_notas <- datos %>% select(ALG, ANM, FP, DCS, MD)
+
+matriz_cov_pearson  <- cov(datos_notas, method = "pearson", use = "complete.obs")
+matriz_cov_spearman <- cov(datos_notas, method = "spearman", use = "complete.obs")
+
+print("--- Matriz de Covarianza (Pearson) ---")
+round(matriz_cov_pearson, 3)
+
+print("--- Matriz de Covarianza (Spearman) ---")
+round(matriz_cov_spearman, 3)
+
+matriz_cor_pearson  <- cor(datos_notas, method = "pearson", use = "complete.obs")
+matriz_cor_spearman <- cor(datos_notas, method = "spearman", use = "complete.obs")
+
+print("--- Matriz de Correlación (Pearson) ---")
+round(matriz_cor_pearson, 3)
+
+print("--- Matriz de Correlación (Spearman) ---")
+round(matriz_cor_spearman, 3)
+
+diag(matriz_cor_pearson)  <- 0
+diag(matriz_cor_spearman) <- 0
+
+max_pearson  <- which(matriz_cor_pearson == max(matriz_cor_pearson), arr.ind = TRUE)
+max_spearman <- which(matriz_cor_spearman == max(matriz_cor_spearman), arr.ind = TRUE)
+
+print("--- Par de variables con mayor correlación lineal (Pearson) ---")
+print(rownames(matriz_cor_pearson)[max_pearson[1, 1]])
+print(colnames(matriz_cor_pearson)[max_pearson[1, 2]])
+
+print("--- Par de variables con mayor correlación monótona (Spearman) ---")
+print(rownames(matriz_cor_spearman)[max_spearman[1, 1]])
+print(colnames(matriz_cor_spearman)[max_spearman[1, 2]])
+
+#________________________________________________________________________________________________
+
+
+datos_largos <- datos %>% 
+  pivot_longer(cols = c(ALG, ANM, FP, DCS, MD), 
+               names_to = "Asignatura", 
+               values_to = "Calificacion")
+
+ggplot(datos_largos, aes(x = Asignatura, y = Calificacion, fill = Asignatura)) +
+  geom_boxplot(na.rm = TRUE) + 
+  labs(title = "Distribución de Calificaciones por Asignatura",
+       x = "Asignatura",
+       y = "Calificación (0 - 10)") +
+  
+theme_minimal() 
+
+#________________________________________________________________________________________________
+
+datos_largos_sexo <- datos %>% 
+  pivot_longer(cols = c(ALG, ANM, FP, DCS, MD), 
+               names_to = "Asignatura", 
+               values_to = "Calificacion")
+
+ggplot(datos_largos_sexo, aes(x = Asignatura, y = Calificacion, fill = Sex)) +
+  geom_boxplot(na.rm = TRUE) +
+  labs(title = "Comparativa de Calificaciones por Asignatura y Sexo",
+       x = "Asignatura",
+       y = "Calificación",
+       fill = "Sexo") +
+  theme_minimal()
+
+#________________________________________________________________________________________________
+
+datos_completos_largos <- datos %>%
+  drop_na(ALG, ANM, FP, DCS, MD) %>%
+  pivot_longer(cols = c(ALG, ANM, FP, DCS, MD),
+               names_to = "Asignatura",
+               values_to = "Calificacion")
+
+ggplot(datos_completos_largos, aes(x = Id, y = Calificacion, color = Asignatura, group = Asignatura)) +
+  geom_line() +
+  geom_point(size = 2) +
+  labs(title = "Perfil de Calificaciones por Alumno (Evaluación Completa)",
+       x = "Usuario del Alumno (Id)",
+       y = "Calificación",
+       color = "Asignatura") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
+```

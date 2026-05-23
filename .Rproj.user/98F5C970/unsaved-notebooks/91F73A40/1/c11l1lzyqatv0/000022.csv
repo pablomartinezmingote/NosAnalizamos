@@ -1,0 +1,13 @@
+"0","ggplot(datos_completos_largos, aes(x = Id, y = Calificacion, color = Asignatura, group = Asignatura)) +
+  geom_line() +
+  geom_point(size = 2) +
+  labs(title = ""Perfil de Calificaciones por Alumno (Evaluación Completa)"",
+       x = ""Usuario del Alumno (Id)"",
+       y = ""Calificación"",
+       color = ""Asignatura"") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
+```
+"
+"2","Error: attempt to use zero-length variable name
+"
